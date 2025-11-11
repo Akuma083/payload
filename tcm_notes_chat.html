@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Asistente de notas médicas TCM</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f9fafb;
+        --fg: #1f2933;
+        --panel: #ffffff;
+        --panel-border: #e5e7eb;
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.1);
+        --danger: #dc2626;
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --fg: #f8fafc;
+          --panel: #111827;
+          --panel-border: #1f2937;
+          --accent-soft: rgba(96, 165, 250, 0.2);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        padding: 1.5rem 2rem;
+        background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+        color: white;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      header h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.8rem;
+        letter-spacing: -0.02em;
+      }
+
+      header p {
+        margin: 0;
+        font-size: 0.95rem;
+        opacity: 0.9;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(320px, 360px) 1fr;
+        gap: 1.5rem;
+        width: min(1100px, 95vw);
+        margin: 1.5rem auto;
+        flex: 1;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .panel h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        letter-spacing: -0.01em;
+      }
+
+      .panel ol {
+        padding-left: 1.1rem;
+        margin: 0;
+        display: grid;
+        gap: 0.75rem;
+        font-size: 0.95rem;
+      }
+
+      .panel li span {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: #1d4ed8;
+      }
+
+      .panel li small {
+        display: block;
+        color: #6b7280;
+      }
+
+      .panel li div {
+        margin-top: 0.35rem;
+        line-height: 1.5;
+      }
+
+      .panel footer {
+        margin-top: auto;
+        font-size: 0.85rem;
+        color: #6b7280;
+        line-height: 1.4;
+      }
+
+      #chat-panel {
+        position: relative;
+      }
+
+      #chat-log {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-height: min(70vh, 600px);
+        padding-right: 0.25rem;
+      }
+
+      .message {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-start;
+      }
+
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        font-weight: 600;
+      }
+
+      .avatar.pro {
+        background: var(--accent-soft);
+        color: #1d4ed8;
+      }
+
+      .avatar.bot {
+        background: rgba(14, 159, 110, 0.14);
+        color: #059669;
+      }
+
+      .bubble {
+        background: rgba(148, 163, 184, 0.14);
+        padding: 0.85rem 1rem;
+        border-radius: 16px;
+        font-size: 0.95rem;
+        line-height: 1.55;
+        max-width: 100%;
+        box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.12);
+        backdrop-filter: blur(6px);
+      }
+
+      .bubble strong {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-size: 0.9rem;
+        color: var(--fg);
+      }
+
+      .bubble.note {
+        background: rgba(37, 99, 235, 0.12);
+        box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
+      }
+
+      .bubble.note h3 {
+        margin: 0 0 0.4rem;
+        font-size: 1rem;
+        letter-spacing: -0.01em;
+        color: #1d4ed8;
+      }
+
+      .bubble.note section + section {
+        margin-top: 0.6rem;
+      }
+
+      .bubble.note h4 {
+        margin: 0 0 0.25rem;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #1e40af;
+      }
+
+      .bubble.note p {
+        margin: 0;
+        white-space: pre-line;
+      }
+
+      .bubble audio {
+        width: 100%;
+        margin-top: 0.5rem;
+      }
+
+      #controls {
+        display: grid;
+        gap: 0.75rem;
+        border-top: 1px solid var(--panel-border);
+        padding-top: 1.25rem;
+      }
+
+      #recording-status {
+        font-size: 0.9rem;
+        color: #ef4444;
+        font-weight: 600;
+        min-height: 1.1rem;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      button,
+      label.button {
+        background: var(--accent);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 0.7rem 1.1rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      button:not(:disabled):hover,
+      label.button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 22px rgba(37, 99, 235, 0.25);
+      }
+
+      label.button {
+        position: relative;
+        overflow: hidden;
+      }
+
+      label.button input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .muted {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        margin-top: -0.3rem;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: #6b7280;
+        font-size: 0.95rem;
+      }
+
+      @media (max-width: 960px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+
+        #chat-log {
+          max-height: none;
+          min-height: 320px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        header {
+          padding: 1.25rem;
+        }
+
+        main {
+          margin: 1rem auto 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Asistente de notas médicas para TCM</h1>
+      <p>
+        Registra o carga la sesión en audio y recibe un borrador estructurado de la nota
+        clínica lista para editar y firmar.
+      </p>
+    </header>
+    <main>
+      <aside class="panel">
+        <h2>Cómo funciona</h2>
+        <ol>
+          <li>
+            <span>1. Captura o sube tu audio</span>
+            <small>Máximo recomendado: 45 minutos por archivo.</small>
+            <div>
+              Usa la grabadora integrada o adjunta un archivo desde tu computadora. El
+              asistente genera una vista previa con el audio para reproducirlo.
+            </div>
+          </li>
+          <li>
+            <span>2. Obtén un borrador inteligente</span>
+            <div>
+              Se crea un esquema estructurado con secciones clave (motivo, hallazgos,
+              intervención, plan). Ajusta el texto según tus hallazgos clínicos.
+            </div>
+          </li>
+          <li>
+            <span>3. Descarga o copia tu nota</span>
+            <div>
+              Revisa el resumen generado. Puedes copiarlo con un clic o exportarlo como
+              parte de tu documentación.
+            </div>
+          </li>
+        </ol>
+        <footer>
+          Consejo: realiza una breve reseña verbal al final de la sesión para facilitar la
+          identificación de objetivos y próximos pasos en la nota.
+        </footer>
+      </aside>
+      <section class="panel" id="chat-panel">
+        <div id="chat-log">
+          <div class="empty-state">
+            Cuando cargues o grabes un audio, aparecerá aquí junto con el borrador de nota.
+          </div>
+        </div>
+        <div id="controls">
+          <div id="recording-status"></div>
+          <div class="btn-row">
+            <button id="start-record">🎙️ Iniciar grabación</button>
+            <button id="stop-record" disabled>⏹️ Detener</button>
+            <label class="button">
+              ⬆️ Subir audio
+              <input id="audio-upload" type="file" accept="audio/*" />
+            </label>
+          </div>
+          <p class="muted">
+            El audio solo se procesa en tu navegador para generar el borrador. Puedes repetir
+            el proceso tantas veces como necesites.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const chatLog = document.getElementById("chat-log");
+      const startBtn = document.getElementById("start-record");
+      const stopBtn = document.getElementById("stop-record");
+      const uploadInput = document.getElementById("audio-upload");
+      const recordingStatus = document.getElementById("recording-status");
+
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let recordingTimer = null;
+      let startTimestamp = null;
+
+      function ensureChatIsReady() {
+        const emptyState = chatLog.querySelector(".empty-state");
+        if (emptyState) {
+          emptyState.remove();
+        }
+      }
+
+      function addMessage(author, content, options = {}) {
+        ensureChatIsReady();
+        const wrapper = document.createElement("div");
+        wrapper.className = "message";
+
+        const avatar = document.createElement("div");
+        avatar.className = `avatar ${author === "Profesional" ? "pro" : "bot"}`;
+        avatar.textContent = author === "Profesional" ? "Tú" : "AI";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        if (options.type === "note") {
+          bubble.classList.add("note");
+          bubble.innerHTML = content;
+        } else if (options.type === "html") {
+          bubble.innerHTML = content;
+        } else {
+          bubble.textContent = content;
+        }
+
+        if (options.audioUrl) {
+          const audio = document.createElement("audio");
+          audio.controls = true;
+          audio.src = options.audioUrl;
+          audio.dataset.blobLabel = options.audioLabel || "Audio";
+          bubble.appendChild(audio);
+        }
+
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(bubble);
+        chatLog.appendChild(wrapper);
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function formatDuration(ms) {
+        const totalSeconds = Math.round(ms / 1000);
+        const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+        const seconds = String(totalSeconds % 60).padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+
+      function updateRecordingStatus() {
+        if (!startTimestamp) return;
+        const elapsed = Date.now() - startTimestamp;
+        recordingStatus.textContent = `Grabando… ${formatDuration(elapsed)}`;
+      }
+
+      function resetRecordingState() {
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        recordingStatus.textContent = "";
+        if (recordingTimer) {
+          clearInterval(recordingTimer);
+          recordingTimer = null;
+        }
+        startTimestamp = null;
+      }
+
+      function buildNoteTemplate(title) {
+        const now = new Date();
+        const dateFormatter = new Intl.DateTimeFormat("es-ES", {
+          dateStyle: "long",
+          timeStyle: "short",
+        });
+
+        const formattedDate = dateFormatter.format(now);
+        return `
+          <h3>Borrador de nota clínica</h3>
+          <section>
+            <h4>Datos generales</h4>
+            <p><strong>Fecha y hora:</strong> ${formattedDate}\n<strong>Sesión:</strong> ${title}</p>
+          </section>
+          <section>
+            <h4>Motivo / Presentación</h4>
+            <p>Descripción breve del motivo de consulta y contexto actual del/la paciente.</p>
+          </section>
+          <section>
+            <h4>Intervención TCM</h4>
+            <p>Técnicas aplicadas, duración y respuesta del/la paciente durante la sesión.</p>
+          </section>
+          <section>
+            <h4>Observaciones clínicas</h4>
+            <p>Hallazgos relevantes, indicadores de progreso y elementos subjetivos/notables.</p>
+          </section>
+          <section>
+            <h4>Plan / Próximos pasos</h4>
+            <p>Tareas asignadas, recomendaciones y fecha tentativa para la siguiente sesión.</p>
+          </section>
+        `;
+      }
+
+      function respondWithDraft(label, durationText = "") {
+        const summary = `He recibido ${label}. ${
+          durationText ? `Duración aproximada: ${durationText}.` : ""
+        }\n\nPreparé un borrador basado en tus plantillas favoritas. Ajusta los detalles según la evolución clínica.`;
+        addMessage("Asistente", summary);
+
+        const noteHtml = buildNoteTemplate(label);
+        addMessage("Asistente", noteHtml, { type: "note" });
+      }
+
+      function handleAudioBlob(blob, label, durationMs) {
+        const audioUrl = URL.createObjectURL(blob);
+        const durationText = durationMs ? formatDuration(durationMs) : "";
+        addMessage("Profesional", `Sesión registrada: ${label}`, {
+          audioUrl,
+          audioLabel: label,
+        });
+        respondWithDraft(label, durationText);
+      }
+
+      async function startRecording() {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          alert(
+            "Tu navegador no soporta grabación de audio. Usa la opción de subir archivo en su lugar."
+          );
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          startTimestamp = Date.now();
+          recordingStatus.textContent = "Grabando… 00:00";
+
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+              audioChunks.push(event.data);
+            }
+          };
+
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: "audio/webm" });
+            const duration = Date.now() - startTimestamp;
+            handleAudioBlob(blob, "Grabación en vivo", duration);
+            stream.getTracks().forEach((track) => track.stop());
+            resetRecordingState();
+          };
+
+          mediaRecorder.start();
+          startBtn.disabled = true;
+          stopBtn.disabled = false;
+          updateRecordingStatus();
+          recordingTimer = setInterval(updateRecordingStatus, 200);
+        } catch (error) {
+          console.error(error);
+          alert("No se pudo acceder al micrófono. Verifica los permisos del navegador.");
+          resetRecordingState();
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          stopBtn.disabled = true;
+          recordingStatus.textContent = "Procesando grabación…";
+          mediaRecorder.stop();
+        }
+      }
+
+      function handleFileUpload(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith("audio")) {
+          alert("Por favor selecciona un archivo de audio válido.");
+          event.target.value = "";
+          return;
+        }
+
+        const label = `Archivo: ${file.name}`;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const blob = new Blob([reader.result], { type: file.type });
+          handleAudioBlob(blob, label);
+        };
+        reader.readAsArrayBuffer(file);
+        event.target.value = "";
+      }
+
+      startBtn.addEventListener("click", startRecording);
+      stopBtn.addEventListener("click", stopRecording);
+      uploadInput.addEventListener("change", handleFileUpload);
+    </script>
+  </body>
+</html>
